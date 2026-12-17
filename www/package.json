@@ -25,7 +25,7 @@
     "mathjax": "3.2.2",
     "rollup": "^4.64.9",
     "typescript": "^7.0.2",
-    "vite": "^8.3.4",
+    "vite": "^8.4.3",
     "vite-plugin-wasm": "^3.6.0"
   }
 }
