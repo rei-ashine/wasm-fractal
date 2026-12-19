@@ -22,9 +22,9 @@ function cdnVersion(name: string): string {
   }
   return pinned;
 }
-const escape = (s: string) => s.replace(/[.]/g, '\\.');
-const bootstrapVersion = cdnVersion('bootstrap');
-const mathjaxVersion = cdnVersion('mathjax');
+const cdn = 'https://cdn.jsdelivr.net';
+const bootstrapCssPath = `/npm/bootstrap@${cdnVersion('bootstrap')}/dist/css/bootstrap.min.css`;
+const mathjaxPrefix = `/npm/mathjax@${cdnVersion('mathjax')}/es5/`;
 
 // Every test page loads Bootstrap and MathJax from the npm packages of the versions the site
 // pins on the CDN, so the tests do not depend on the CDN, and never loads Google Tag Manager,
@@ -32,11 +32,11 @@ const mathjaxVersion = cdnVersion('mathjax');
 export const test = base.extend<{ page: Page }>({
   page: async ({ page }, use) => {
     await page.route(/googletagmanager\.com/, (route) => route.abort());
-    await page.route(new RegExp(`cdn\\.jsdelivr\\.net/npm/bootstrap@${escape(bootstrapVersion)}/dist/css/bootstrap\\.min\\.css$`), (route) =>
+    // Matched as URLs, not regular expressions, so the versions need no escaping
+    await page.route((url) => url.origin === cdn && url.pathname === bootstrapCssPath, (route) =>
       route.fulfill({ path: bootstrapCss, contentType: 'text/css', headers: { 'access-control-allow-origin': '*' } }));
-    const mathjaxPrefix = `/npm/mathjax@${mathjaxVersion}/es5/`;
-    await page.route(new RegExp(`cdn\\.jsdelivr\\.net${escape(mathjaxPrefix)}(.+)$`), (route) => {
-      const file = new URL(route.request().url()).pathname.replace(mathjaxPrefix, '');
+    await page.route((url) => url.origin === cdn && url.pathname.startsWith(mathjaxPrefix), (route) => {
+      const file = new URL(route.request().url()).pathname.slice(mathjaxPrefix.length);
       return route.fulfill({ path: path.join(mathjaxDir, file), headers: { 'access-control-allow-origin': '*' } });
     });
     const errors: string[] = [];
