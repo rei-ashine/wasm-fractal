@@ -1,4 +1,6 @@
 version: 2
+# No labels: Dependabot then adds its own default ones (dependencies, and one for the ecosystem),
+# creating them in the repository as needed. Labels named here must already exist.
 updates:
   # npm dependencies in the www directory
   - package-ecosystem: "npm"
@@ -6,9 +8,12 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 10
-    labels:
-      - "dependencies"
-      - "npm"
+    ignore:
+      # The site loads these from the CDN at the versions pinned in www/index.html; the npm
+      # packages are only the copies the browser tests serve in their place, so they must stay at
+      # those versions (e2e/fixtures.ts checks it). Update them together with index.html.
+      - dependency-name: "bootstrap"
+      - dependency-name: "mathjax"
 
   # Cargo dependencies in the root directory
   - package-ecosystem: "cargo"
@@ -16,9 +21,6 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 10
-    labels:
-      - "dependencies"
-      - "rust"
 
   # The actions the workflows in .github/workflows use
   - package-ecosystem: "github-actions"
@@ -26,6 +28,3 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 10
-    labels:
-      - "dependencies"
-      - "github-actions"

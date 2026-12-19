@@ -158,13 +158,15 @@ test.describe('touch', () => {
     const cy = box.y + box.height / 2;
     // Both fingers to the right: the image follows, so the center moves left
     await swipe(page, [{ x: cx - 50, y: cy }, { x: cx + 10, y: cy }], [{ x: cx + 10, y: cy }, { x: cx + 70, y: cy }]);
-    await waitForSimulator(page);
-    expect(Number(await input(page, 'Center Re').inputValue())).toBeLessThan(-0.6);
+    // Waited for, not read once: the simulator can still show the last render's status when the
+    // touches have been sent, before the moved view reaches the inputs
+    await expect.poll(async () => Number(await input(page, 'Center Re').inputValue())).toBeLessThan(-0.6);
     await expect(input(page, 'Center Im')).toHaveValue('0.0000');
+    await waitForSimulator(page);
     // Apart, then about the same midpoint: zoomed in
     await swipe(page, [{ x: cx - 30, y: cy }, { x: cx + 30, y: cy }], [{ x: cx - 90, y: cy }, { x: cx + 90, y: cy }]);
-    await waitForSimulator(page);
     await expect(zoomLabel(page)).not.toHaveText('×1');
+    await waitForSimulator(page);
     expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
   });
 
@@ -175,9 +177,10 @@ test.describe('touch', () => {
     const cy = box.y + box.height / 2;
     // Held a little longer than HOLD_MS (400 ms), then to the right: the center moves left
     await swipe(page, [{ x: cx - 30, y: cy }], [{ x: cx + 30, y: cy + 40 }], { holdMs: 600 });
+    // Waited for, as above
+    await expect.poll(async () => Number(await input(page, 'Center Re').inputValue())).toBeLessThan(-0.6);
+    await expect.poll(async () => Number(await input(page, 'Center Im').inputValue())).not.toBe(0);
     await waitForSimulator(page);
-    expect(Number(await input(page, 'Center Re').inputValue())).toBeLessThan(-0.6);
-    expect(Number(await input(page, 'Center Im').inputValue())).not.toBe(0);
     expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
     await expect(page.locator('.fractal-simulator .simulator-hint')).not.toHaveClass(/\bshow\b/);
     // The ring of the grabbed view goes with the finger
