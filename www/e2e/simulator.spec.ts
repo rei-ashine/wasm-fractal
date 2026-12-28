@@ -85,6 +85,100 @@ test('the toolbar keeps its height as the zoom and the render time change', asyn
   }
 });
 
+test('the address keeps the view: a reload, Back and a copied address show it', async ({ page }) => {
+  await page.goto('#/');
+  await page.goto('#/julia');
+  await waitForSimulator(page);
+  const entries = await page.evaluate(() => history.length);
+  // The first view needs nothing in the address
+  await expect(page).toHaveURL(/#\/julia$/);
+  await typeAndLeave(page, 'Center Re', '0.25');
+  await typeAndLeave(page, 'Zoom', '8');
+  await typeAndLeave(page, 'Max iterations', '500');
+  await typeAndLeave(page, 'c Im', '0.2');
+  const address = /#\/julia\?re=0\.25&im=0&zoom=8&iter=500&cre=-0\.7269&cim=0\.2$/;
+  await expect(page).toHaveURL(address);
+  expect(await page.evaluate(() => history.length)).toBe(entries);
+
+  const showsTheView = async (p: Page) => {
+    await waitForSimulator(p);
+    await expect(zoomLabel(p)).toHaveText('×8');
+    await expect(input(p, 'Center Re')).toHaveValue(/^0\.250*$/);
+    await expect(input(p, 'Max iterations')).toHaveValue('500');
+    await expect(p.getByRole('checkbox', { name: 'Auto' })).not.toBeChecked();
+    await expect(input(p, 'c Im')).toHaveValue('0.2');
+    await expect(p).toHaveURL(address);
+  };
+  await page.reload();
+  await showsTheView(page);
+  await page.getByRole('link', { name: 'Terms |' }).evaluate((a: HTMLElement) => a.click());
+  await expect(page.getByRole('heading', { level: 1, name: 'Terms of Service' })).toBeVisible();
+  await page.goBack();
+  await showsTheView(page);
+
+  // Reset clears the address
+  await page.getByRole('button', { name: 'Reset' }).click();
+  await expect(page).toHaveURL(/#\/julia$/);
+});
+
+test('an address opened over the page, and the menu, set the view', async ({ page }) => {
+  await page.goto('#/mandelbrot?zoom=4');
+  await waitForSimulator(page);
+  await expect(zoomLabel(page)).toHaveText('×4');
+  // The page keeps the address it was given in the form it writes itself
+  await expect(page).toHaveURL(/\?re=-0\.5&im=0&zoom=4$/);
+  await page.goto('#/mandelbrot?re=-0.5&im=0&zoom=16');
+  await expect(zoomLabel(page)).toHaveText('×16');
+  await waitForSimulator(page);
+  // The page's own menu link goes back to its first view
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('navigation', { name: 'Fractals' }).getByRole('link', { name: 'Mandelbrot Set' }).click();
+  await expect(zoomLabel(page)).toHaveText('×1');
+  await expect(page).toHaveURL(/#\/mandelbrot$/);
+  // Beyond the limits or unreadable: as near as the page can show
+  await page.goto('#/mandelbrot?re=abc&zoom=1e300');
+  await expect(zoomLabel(page)).toContainText('(max)');
+  await waitForSimulator(page);
+});
+
+test('Save image saves what the canvas shows', async ({ page, isMobile }) => {
+  // The share sheet, which phones have, in place of the browser's: it keeps what it is given
+  await page.addInitScript(() => {
+    const w = window as unknown as { shared: File[]; shareError?: string };
+    w.shared = [];
+    navigator.canShare = () => true;
+    navigator.share = async (data) => {
+      if (w.shareError) throw new DOMException('', w.shareError);
+      w.shared.push(...data!.files!);
+    };
+  });
+  await page.goto('#/julia');
+  await waitForSimulator(page);
+  const save = page.getByRole('button', { name: 'Save image' });
+  const download = async () => {
+    const [file] = await Promise.all([page.waitForEvent('download'), save.click()]);
+    expect(file.suggestedFilename()).toBe('julia.png');
+  };
+  if (isMobile) {
+    await save.click();
+    await expect.poll(() => page.evaluate(async () => {
+      const [file] = (window as unknown as { shared: File[] }).shared;
+      if (!file) return null;
+      const image = await createImageBitmap(file);
+      const canvas = document.querySelector('canvas')!;
+      return [file.name, file.type, image.width === canvas.width && image.height === canvas.height];
+    })).toEqual(['julia.png', 'image/png', true]);
+    // The sheet refused by the browser: downloaded instead
+    await page.evaluate(() => { (window as unknown as { shareError: string }).shareError = 'NotAllowedError'; });
+  }
+  await download();
+  // Nothing to save until the next image is complete
+  await page.getByRole('button', { name: '+', exact: true }).click();
+  await expect(save).toBeDisabled();
+  await waitForSimulator(page);
+  await expect(save).toBeEnabled();
+});
+
 test('the simulator is spaced like the formula above it and the gallery below', async ({ page }) => {
   // Below the last gallery card, the GitHub icon
   await page.goto('#/');

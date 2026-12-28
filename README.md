@@ -11,7 +11,7 @@ DATE: Dec. 28th, 2026
 - **Professional MathJax Integration**: Displays exact mathematical notations for fractals ($z_{n+1} = z_n^2 + c$) using robust React Promise chaining to prevent race conditions.
 - **Google Tag Manager (GTM) Ready**: Built-in support for GTM and GA4 analytics through strict TypeScript definitions (`global.d.ts`).
 - **Zero-Copy Data Transfer**: Uses Transferable Objects for fast pixel data transfer from Workers to the Canvas.
-- **Zoomable Simulator**: Each fractal page can be zoomed and panned with the mouse wheel and drag, or on a touch screen with a held finger or two fingers (one finger scrolls the page unless held still first), a double tap or double click zooms in, and a view can be jumped to by entering the center, zoom, max iterations and (for the Julia set) the constant c.
+- **Zoomable Simulator**: Each fractal page can be zoomed and panned with the mouse wheel and drag, or on a touch screen with a held finger or two fingers (one finger scrolls the page unless held still first), a double tap or double click zooms in, and a view can be jumped to by entering the center, zoom, max iterations and (for the Julia set) the constant c. The address of the page keeps the view, so a reload shows it again and a copied address shares it, and the image can be saved.
 
 ## Adding a Fractal
 
@@ -24,7 +24,7 @@ DATE: Dec. 28th, 2026
 ```sh
 cargo test --profile test-fast        # the fractals (Rust)
 cd www
-node --test "src/**/*.test.ts"        # the view math and the fractal config
+node --test "src/**/*.test.ts"        # the view math, the view's address and the fractal config
 npm run build && npm run test:e2e     # the built site in Chromium, as a phone and a desktop
 ```
 
@@ -110,15 +110,18 @@ The browser tests need Playwright's Chromium once (`npx playwright install chrom
     │   │   └── global.d.ts
     │   ├── utils
     │   │   ├── mathjax.ts
+    │   │   ├── saveImage.ts
     │   │   ├── viewMath.test.ts
-    │   │   └── viewMath.ts
+    │   │   ├── viewMath.ts
+    │   │   ├── viewUrl.test.ts
+    │   │   └── viewUrl.ts
     │   └── workers
     │       ├── fractalWorker.ts
     │       └── workerPool.ts
     ├── tsconfig.json
     └── vite.config.ts
 
-21 directories, 62 files
+21 directories, 65 files
 ```
 
 ---
@@ -127,13 +130,13 @@ The browser tests need Playwright's Chromium once (`npx playwright install chrom
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  Language              Files        Lines         Code     Comments       Blanks
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- CSS                       1          317          272           32           13
+ CSS                       1          324          279           32           13
  JavaScript                1           26           21            4            1
  JSON                      3         2487         2487            0            0
- Markdown                  1          167            0          144           23
+ Markdown                  1          170            0          147           23
  TOML                      1           30           23            2            5
- TSX                      13          940          751           90           99
- TypeScript               18         2069         1622          255          192
+ TSX                      13          983          785           96          102
+ TypeScript               21         2325         1833          284          208
 ─────────────────────────────────────────────────────────────────────────────────
  HTML                      1           47           35           12            0
  |- JavaScript             1            5            5            0            0
@@ -143,7 +146,7 @@ The browser tests need Playwright's Chromium once (`npx playwright install chrom
  |- Markdown               2           41            0           37            4
  (Total)                              962          663          161          138
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- Total                    46         7050         5879          700          471
+ Total                    49         7359         6131          738          490
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ```
 

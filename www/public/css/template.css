@@ -252,19 +252,26 @@ canvas.btn-pop {
   line-height: 1.2;
   text-align: left;
 }
-/* On a row of its own, one line high even when empty: next to the buttons it would wrap onto a
+/* Save and the render status, on a row of their own: next to the buttons they would wrap onto a
    second row once the zoom and the time get longer, and move the inputs below */
-.fractal-simulator .simulator-status {
+.fractal-simulator .simulator-result {
+  display: flex;
   flex-basis: 100%;
-  min-height: 1.5em;
+  align-items: center;
+  gap: 0.5rem;
+}
+.fractal-simulator .simulator-status {
+  margin-left: auto;
   text-align: right;
   font-size: 0.8rem;
 }
 /* Wide enough for the longest zoom and time next to the buttons */
 @media (min-width: 576px) {
-  .fractal-simulator .simulator-status {
+  .fractal-simulator .simulator-result {
     flex-basis: auto;
     margin-left: auto;
+  }
+  .fractal-simulator .simulator-status {
     min-width: 11em;
   }
 }
