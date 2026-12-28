@@ -1,6 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
-import FractalCanvas from '../components/FractalCanvas';
+import FractalCard from '../components/FractalCard';
 import { FRACTALS } from '../config/fractalConfig';
 import { usePageTitle } from '../hooks/usePageTitle';
 
@@ -16,9 +15,7 @@ const Home: React.FC = () => {
         <div className="row">
           {FRACTALS.map((fractal) => (
             <div key={fractal.type} className="col-sm-6 mb-4">
-              <Link to={`/${fractal.path}`} style={{ textDecoration: 'none' }}>
-                <FractalCanvas fractal={fractal} />
-              </Link>
+              <FractalCard fractal={fractal} />
             </div>
           ))}
         </div>

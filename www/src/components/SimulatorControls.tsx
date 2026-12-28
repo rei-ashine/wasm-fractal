@@ -1,5 +1,6 @@
 import React, { useId, useLayoutEffect, useState } from 'react';
 import type { Complex } from '../config/fractalConfig';
+import RenderFailed from './RenderFailed';
 import { parseNumber, toggleSign } from '../utils/viewMath';
 
 // What the inputs show, already formatted
@@ -27,6 +28,8 @@ interface SimulatorControlsProps {
   values: ControlValues;
   zoomLabel: string;
   status: string;
+  // Given when the last render failed: it is offered in place of the status
+  onRetry?: () => void;
   // Whether to show the inputs of c
   showC: boolean;
   onZoomIn(): void;
@@ -55,7 +58,7 @@ function draftsOf(v: ControlValues): Drafts {
 // The inputs keep what is typed as drafts until Enter or until the input loses focus (the
 // numeric keypad of phones has no Enter key); the simulator owns the state.
 const SimulatorControls: React.FC<SimulatorControlsProps> = ({
-  values, zoomLabel, status, showC, onZoomIn, onZoomOut, onReset, onAutoChange, onApply,
+  values, zoomLabel, status, onRetry, showC, onZoomIn, onZoomOut, onReset, onAutoChange, onApply,
 }) => {
   const id = useId();
   const shown = draftsOf(values);
@@ -160,7 +163,7 @@ const SimulatorControls: React.FC<SimulatorControlsProps> = ({
           <button type="button" className="btn btn-sm btn-outline-secondary" onClick={onReset}>Reset</button>
           <span className="simulator-zoom">{zoomLabel}</span>
           {/* Next to the canvas, so it is in view while the canvas is */}
-          <span className="simulator-status text-muted">{status}</span>
+          <span className="simulator-status text-muted">{onRetry ? <RenderFailed onRetry={onRetry} /> : status}</span>
         </div>
         {/* Nothing to submit: Enter and leaving an input apply the values */}
         <form className="row g-2 mt-2" onSubmit={(e) => e.preventDefault()}>

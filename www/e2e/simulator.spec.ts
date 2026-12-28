@@ -1,4 +1,4 @@
-import { test, expect, waitForSimulator, waitForRenders, type Page } from './fixtures';
+import { test, expect, waitForLayout, waitForSimulator, waitForRenders, type Page } from './fixtures';
 import { FRACTALS } from '../src/config/fractalConfig';
 
 const zoomLabel = (page: Page) => page.locator('.fractal-simulator .simulator-zoom');
@@ -8,6 +8,23 @@ const input = (page: Page, label: string) => page.getByRole('textbox', { name: l
 async function typeAndLeave(page: Page, label: string, value: string) {
   await input(page, label).fill(value);
   await page.getByRole('heading', { level: 1 }).click();
+}
+
+// Without the Wasm file or the worker every render fails, as when the connection drops
+for (const [what, file] of [['Wasm file', /\.wasm$/], ['worker', /fractalWorker.*\.js$/]] as const) {
+  test(`without the ${what} the simulator says it could not render, and Retry renders`, async ({ page }) => {
+    await page.route(file, (route) => route.abort());
+    await page.goto('#/mandelbrot');
+    const status = page.locator('.fractal-simulator .simulator-status');
+    await expect(status).toContainText('Could not render');
+    // Still failing, it says so again
+    await page.getByRole('button', { name: 'Retry' }).click();
+    await expect(status).toContainText('Could not render');
+    await page.unroute(file);
+    await page.getByRole('button', { name: 'Retry' }).click();
+    await waitForSimulator(page);
+    await expect(page.getByRole('button', { name: 'Retry' })).toHaveCount(0);
+  });
 }
 
 test('the inputs open the numeric keypad', async ({ page }) => {
@@ -124,6 +141,7 @@ test.describe('touch', () => {
   async function canvasInView(page: Page) {
     await page.goto('#/mandelbrot');
     await waitForSimulator(page);
+    await waitForLayout(page);
     const canvas = page.locator('.fractal-simulator canvas');
     await canvas.evaluate((c) => c.scrollIntoView({ block: 'center', behavior: 'instant' }));
     return (await canvas.boundingBox())!;

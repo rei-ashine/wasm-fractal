@@ -58,6 +58,15 @@ export async function waitForSimulator(page: Page) {
   await expect(page.locator('.fractal-simulator .simulator-status')).toHaveText(/^Rendered in \d+ ms$/, { timeout: 60_000 });
 }
 
+// The web font and, on a fractal page, MathJax arrive after the page has loaded and reflow it.
+// Waits for both, before a test that measures positions or sizes, or presses at a position.
+export async function waitForLayout(page: Page) {
+  if (await page.locator('main .math-block').count() > 0) {
+    await expect(page.locator('main .math-block mjx-container').first()).toBeVisible({ timeout: 30_000 });
+  }
+  await page.evaluate(() => document.fonts.ready);
+}
+
 // The axe accessibility violations of the page, as "rule: element" lines
 export async function axeViolations(page: Page): Promise<string[]> {
   await page.addScriptTag({ path: axeScript });
