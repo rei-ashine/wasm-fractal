@@ -36,11 +36,21 @@ const Privacy: React.FC = () => {
       </p>
 
       <p>
-        We do not share any data we collect through Google Tag Manager or Google Analytics with third parties.
+        The data collected through Google Tag Manager and Google Analytics is sent to Google, which handles it under its privacy policy above.
+        We do not share it with anyone else.
       </p>
 
       <p>
-        This privacy policy was last updated on July 13, 2026.
+        To show the pages, your browser also loads files from other services: the web font from Google Fonts,
+        and Bootstrap and MathJax from jsDelivr. The website itself is hosted on GitHub Pages.
+        To send you the files, these services receive your IP address and information your browser sends, such as its type.
+        jsDelivr also uses IP addresses for statistics; its privacy policy can be found
+        at <a href="https://www.jsdelivr.com/terms/privacy-policy" style={{ color: '#212529' }}>https://www.jsdelivr.com/terms/privacy-policy</a>.
+        We do not receive this data.
+      </p>
+
+      <p>
+        This privacy policy was last updated on December 28, 2026.
       </p>
       <br />
     </div>
