@@ -1,6 +1,6 @@
 # [WASM-Fractal](https://rei-ashine.github.io/wasm-fractal/)
 
-DATE: Jul. 8th, 2026
+DATE: Dec. 28th, 2026
 
 ![WASM-Fractal](./PNG/WASM-Fractal.png)
 
@@ -42,7 +42,6 @@ The browser tests need Playwright's Chromium once (`npx playwright install chrom
 │       │   └── 2026-10-17-zoom-simulator.md
 │       └── specs
 │           └── 2026-10-17-zoom-simulator-design.md
-├── GEMINI.md
 ├── LICENSE-APACHE
 ├── LICENSE-MIT
 ├── pkg
@@ -57,7 +56,6 @@ The browser tests need Playwright's Chromium once (`npx playwright install chrom
 │   └── WASM-Fractal.png
 ├── README.md
 ├── src
-│   ├── bin
 │   ├── burning_ship.rs
 │   ├── celtic_mandelbrot.rs
 │   ├── julia.rs
@@ -77,17 +75,19 @@ The browser tests need Playwright's Chromium once (`npx playwright install chrom
     ├── public
     │   ├── assets
     │   │   ├── GitHub-Mark-120px-plus.png
-    │   │   └── rust-logo-256x256.png
+    │   │   ├── rust-logo-256x256.png
+    │   │   └── share.png
     │   └── css
     │       └── template.css
     ├── scripts
     │   └── check-cdn-integrity.mjs
     ├── src
     │   ├── components
-    │   │   ├── FractalCanvas.tsx
+    │   │   ├── FractalCard.tsx
     │   │   ├── FractalSimulator.tsx
     │   │   ├── Layout.tsx
     │   │   ├── MathBlock.tsx
+    │   │   ├── RenderFailed.tsx
     │   │   ├── RouteScroll.tsx
     │   │   └── SimulatorControls.tsx
     │   ├── config
@@ -103,6 +103,7 @@ The browser tests need Playwright's Chromium once (`npx playwright install chrom
     │   ├── pages
     │   │   ├── FractalPage.tsx
     │   │   ├── Home.tsx
+    │   │   ├── NotFound.tsx
     │   │   ├── Privacy.tsx
     │   │   └── Terms.tsx
     │   ├── types
@@ -117,7 +118,7 @@ The browser tests need Playwright's Chromium once (`npx playwright install chrom
     ├── tsconfig.json
     └── vite.config.ts
 
-22 directories, 60 files
+21 directories, 62 files
 ```
 
 ---
@@ -126,23 +127,23 @@ The browser tests need Playwright's Chromium once (`npx playwright install chrom
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  Language              Files        Lines         Code     Comments       Blanks
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- CSS                       1          299          256           31           12
+ CSS                       1          317          272           32           13
  JavaScript                1           26           21            4            1
- JSON                      3         2480         2480            0            0
- Markdown                  1          166            0          143           23
+ JSON                      3         2487         2487            0            0
+ Markdown                  1          167            0          144           23
  TOML                      1           30           23            2            5
- TSX                      11          880          702           85           93
- TypeScript               18         1916         1506          234          176
+ TSX                      13          940          751           90           99
+ TypeScript               18         2069         1622          255          192
 ─────────────────────────────────────────────────────────────────────────────────
- HTML                      1           34           24           10            0
+ HTML                      1           47           35           12            0
  |- JavaScript             1            5            5            0            0
- (Total)                               39           29           10            0
+ (Total)                               52           40           12            0
 ─────────────────────────────────────────────────────────────────────────────────
  Rust                      7          921          663          124          134
  |- Markdown               2           41            0           37            4
  (Total)                              962          663          161          138
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- Total                    44         6798         5680          670          448
+ Total                    46         7050         5879          700          471
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ```
 

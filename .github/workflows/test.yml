@@ -1,8 +1,8 @@
 name: Test
 
 # Run the Rust tests, the frontend logic tests and the browser tests of the built site on every
-# branch except main (main runs all but the browser tests in deploy.yml), so changes are checked
-# before they are merged and deployed.
+# branch except main, so changes are checked before they are merged. deploy.yml runs them again on
+# main before it deploys.
 on:
   push:
     branches-ignore:
@@ -40,7 +40,8 @@ jobs:
 
       - name: Test Rust
         # test-fast: release optimizations without LTO (see Cargo.toml)
-        run: cargo test --profile test-fast
+        # --locked: with the versions in Cargo.lock, or fail if it does not match Cargo.toml
+        run: cargo test --locked --profile test-fast
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -51,7 +52,7 @@ jobs:
           check-latest: true
 
       - name: Build Wasm
-        run: wasm-pack build --target bundler
+        run: wasm-pack build --target bundler -- --locked
 
       - name: Test and build frontend
         working-directory: ./www
