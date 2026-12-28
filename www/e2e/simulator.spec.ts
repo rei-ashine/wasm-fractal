@@ -82,6 +82,13 @@ test('the toolbar keeps its height as the zoom and the render time change', asyn
       expect(await height(), `toolbar at ${width} px and ${await zoomLabel(page).textContent()}`).toBe(first);
     }
     await expect(zoomLabel(page)).toContainText('(max)');
+    // The times a slow machine takes, put in the status as this one may be fast
+    for (const ms of [1234, 123456]) {
+      await page.locator('.fractal-simulator .simulator-status').evaluate((status, text) => {
+        status.firstChild!.nodeValue = text;
+      }, `Rendered in ${ms} ms`);
+      expect(await height(), `toolbar at ${width} px and ${ms} ms`).toBe(first);
+    }
   }
 });
 

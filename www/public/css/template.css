@@ -260,6 +260,10 @@ canvas.btn-pop {
   align-items: center;
   gap: 0.5rem;
 }
+/* Beside a long time on the narrowest phones, the status takes two lines, which fit in the 44 px */
+.fractal-simulator .simulator-result .btn {
+  flex-shrink: 0;
+}
 .fractal-simulator .simulator-status {
   margin-left: auto;
   text-align: right;
