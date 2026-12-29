@@ -27,6 +27,14 @@ export interface RenderParams {
   chunks?: number;
 }
 
+// Every chunk drawn; stopped by a newer render, a preview or unmounting; or a chunk that could
+// not be computed (the Wasm file or the worker did not load, or the computation failed)
+export type RenderOutcome = 'done' | 'cancelled' | 'failed';
+
+// The devicePixelRatio the site renders for at most: a 3x phone screen is slightly coarser, but
+// renders in about half the time
+export const PIXEL_RATIO_CAP = 2;
+
 // Canvas size in device pixels (CSS size x devicePixelRatio, for Retina screens), optionally capped
 export function physicalCanvasSize(
   canvas: HTMLCanvasElement,
@@ -44,6 +52,8 @@ let globalJobIdCounter = 0;
 export function useFractalWorkers() {
   const [elapsed, setElapsed] = useState<number | null>(null);
   const [isRendering, setIsRendering] = useState<boolean>(false);
+  // Whether the last render failed
+  const [failed, setFailed] = useState<boolean>(false);
   // Jobs from this hook form one group in the shared pool, so cancelling them
   // does not affect other canvases rendering at the same time.
   const group = useId();
@@ -63,8 +73,8 @@ export function useFractalWorkers() {
     setIsRendering(false);
   }, [group]);
 
-  // Resolves true once every chunk is drawn, or false if the render was cancelled first.
-  const renderFractal = useCallback((params: RenderParams): Promise<boolean> => {
+  // Resolves once every chunk is drawn, or as soon as the render is cancelled or fails.
+  const renderFractal = useCallback((params: RenderParams): Promise<RenderOutcome> => {
     cancelRendering();
 
     const {
@@ -78,10 +88,12 @@ export function useFractalWorkers() {
     const chunkCtx = offscreen ? offscreen.getContext('2d') : ctx;
     if (!ctx || !chunkCtx) {
       console.warn('2D canvas context is not available');
-      return Promise.resolve(false);
+      setFailed(true);
+      return Promise.resolve('failed');
     }
 
     setElapsed(null);
+    setFailed(false);
     setIsRendering(true);
     
     const start_time = performance.now();
@@ -108,13 +120,20 @@ export function useFractalWorkers() {
     const totalChunks = chunksX * chunksY;
     let chunksCompleted = 0;
 
-    // Settles once: false at the first cancelled chunk, true after the last chunk is handled
-    let settle!: (completed: boolean) => void;
-    const completion = new Promise<boolean>((resolve) => {
-      settle = resolve;
+    // Settles once: at the first cancelled or failed chunk, or after the last chunk is handled
+    let settled = false;
+    let resolveOutcome!: (outcome: RenderOutcome) => void;
+    const completion = new Promise<RenderOutcome>((resolve) => {
+      resolveOutcome = resolve;
     });
+    const settle = (outcome: RenderOutcome) => {
+      settled = true;
+      resolveOutcome(outcome);
+    };
 
     const pool = getWorkerPool();
+    // Workers lost to earlier failures get another chance
+    pool.revive();
 
     for (let cy = 0; cy < chunksY; cy++) {
       for (let cx = 0; cx < chunksX; cx++) {
@@ -149,17 +168,25 @@ export function useFractalWorkers() {
         };
 
         pool.submitTask(req, group).then((res) => {
+          if (settled) return;
           // null means this render was cancelled; a newer render owns the canvas now
           if (res === null) {
-            settle(false);
+            settle('cancelled');
             return;
           }
 
+          // An image with a piece missing is a failed one: the other chunks are not worth waiting for
           if (res.error) {
             console.warn(`Chunk ${res.id} failed:`, res.error);
-          } else if (res.data) {
-            // A chunk that cannot be drawn (e.g. zero-size on a tiny canvas) warns like a failed
-            // one, so it is still counted and the render completes
+            settle('failed');
+            cancelRendering();
+            setFailed(true);
+            return;
+          }
+
+          if (res.data) {
+            // A chunk that cannot be drawn (e.g. zero-size on a tiny canvas) only warns: it is
+            // still counted, so the render completes
             try {
               const imgData = new ImageData(res.data as any, px_w, px_h);
               chunkCtx.putImageData(imgData, px_x, px_y);
@@ -180,7 +207,7 @@ export function useFractalWorkers() {
             }
             setElapsed(Math.round(performance.now() - start_time));
             setIsRendering(false);
-            settle(true);
+            settle('done');
           }
         });
       }
@@ -189,5 +216,5 @@ export function useFractalWorkers() {
     return completion;
   }, [cancelRendering, group]);
 
-  return { renderFractal, cancelRendering, elapsed, isRendering };
+  return { renderFractal, cancelRendering, elapsed, isRendering, failed };
 }

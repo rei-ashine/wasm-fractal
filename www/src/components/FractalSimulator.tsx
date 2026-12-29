@@ -2,8 +2,8 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import SimulatorControls, { AppliedValues, ControlValues } from './SimulatorControls';
 import { Complex, FractalDefinition, initialC } from '../config/fractalConfig';
 import { useCanvasGestures } from '../hooks/useCanvasGestures';
-import { physicalCanvasSize } from '../hooks/useFractalWorkers';
-import { PIXEL_RATIO_CAP, RenderStatus, Scene, useSimulatorCanvas } from '../hooks/useSimulatorCanvas';
+import { PIXEL_RATIO_CAP, physicalCanvasSize } from '../hooks/useFractalWorkers';
+import { RenderStatus, Scene, useSimulatorCanvas } from '../hooks/useSimulatorCanvas';
 import {
   Range, autoMaxIter, clampManualMaxIter, clampRange, formatCenter, formatZoom, isAtMaxZoom, limitsFor, rangeCenter,
   panBy, rangeFromCenter, rangeWidth, rangesEqual, zoomAt, zoomOf,
@@ -173,6 +173,12 @@ const FractalSimulator: React.FC<FractalSimulatorProps> = ({ fractal, c, onCChan
     moveTo(initialRange, c0);
   };
 
+  // Renders the scene that failed once more
+  const retry = () => {
+    lastSceneRef.current = null;
+    commit(rangeRef.current, c);
+  };
+
   // Enter or Go in the inputs. Everything typed is applied by one commit; as with Reset,
   // the c prop that follows finds that scene already rendered. A new c alone keeps the
   // image on the canvas until the passes draw over it, since it changes the shape itself.
@@ -248,6 +254,7 @@ const FractalSimulator: React.FC<FractalSimulatorProps> = ({ fractal, c, onCChan
         values={values}
         zoomLabel={zoomLabel}
         status={statusText(status)}
+        onRetry={status.kind === 'failed' ? retry : undefined}
         showC={showC}
         onZoomIn={() => zoomBy(2)}
         onZoomOut={() => zoomBy(0.5)}

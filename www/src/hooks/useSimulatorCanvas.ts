@@ -2,10 +2,8 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import type { Complex } from '../config/fractalConfig';
 import type { FractalType } from '../workers/fractalWorker';
 import { Range, previewTransform } from '../utils/viewMath';
-import { physicalCanvasSize, useFractalWorkers } from './useFractalWorkers';
+import { PIXEL_RATIO_CAP, physicalCanvasSize, useFractalWorkers, type RenderOutcome } from './useFractalWorkers';
 
-// devicePixelRatio is capped at 2: a 3x phone screen is slightly coarser, but renders in about half the time
-export const PIXEL_RATIO_CAP = 2;
 // The quick pass computes this fraction of the resolution, without antialiasing
 export const QUICK_SCALE = 0.25;
 // The full pass is computed in FULL_CHUNKS x FULL_CHUNKS pieces: on a slow deep view, the pieces
@@ -22,7 +20,7 @@ export interface Scene {
   c: Complex;
 }
 
-export type RenderStatus = { kind: 'idle' } | { kind: 'rendering' } | { kind: 'done'; ms: number };
+export type RenderStatus = { kind: 'idle' } | { kind: 'rendering' } | { kind: 'done'; ms: number } | { kind: 'failed' };
 
 // Draws the simulator canvas. preview shows another range at once by moving the last image,
 // without computing anything; render draws a scene with a quick low-resolution pass and then
@@ -111,16 +109,18 @@ export function useSimulatorCanvas(type: FractalType, canvasRef: RefObject<HTMLC
       canvas, type, ...scene.range, max_iter: scene.maxIter, real: scene.c.re, imaginary: scene.c.im,
       clear: false, pixelRatioCap: PIXEL_RATIO_CAP,
     };
-    // false means cancelled, and a new token means a newer render, a preview or unmounting
-    // took over the canvas; either way this render stops. Cancelled while still the latest
-    // render (nothing else took over), it is not rendering any more
+    // A new token means a newer render, a preview or unmounting took over the canvas, and this
+    // render stops. Cancelled while still the latest render (nothing else took over), it is not
+    // rendering any more
+    const stopped = (outcome: Exclude<RenderOutcome, 'done'>) =>
+      setStatus({ kind: outcome === 'failed' ? 'failed' : 'idle' });
     void (async () => {
       const quick = await renderFractal({ ...params, scale: QUICK_SCALE, aa_level: 1 });
       if (token !== tokenRef.current) return;
-      if (!quick) { setStatus({ kind: 'idle' }); return; }
+      if (quick !== 'done') { stopped(quick); return; }
       const full = await renderFractal({ ...params, aa_level: 3, chunks: FULL_CHUNKS });
       if (token !== tokenRef.current) return;
-      if (!full) { setStatus({ kind: 'idle' }); return; }
+      if (full !== 'done') { stopped(full); return; }
       setStatus({ kind: 'done', ms: Math.round(performance.now() - start) });
     })();
   }, [canvasRef, type, renderFractal, cancelRendering, drawPreview]);

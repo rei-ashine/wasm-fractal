@@ -153,6 +153,23 @@ canvas.btn-pop {
   background-color: #000;
 }
 
+/* A gallery card's link: the canvas and the fractal's name under it */
+.fractal-card {
+  display: inline-block;
+  color: #212529;
+  text-decoration: none;
+}
+.fractal-card:hover {
+  color: #212529;
+}
+.fractal-card canvas {
+  display: block;
+}
+.fractal-card-title {
+  display: block;
+  margin-top: 0.75rem;
+}
+
 /* The zoom simulator of a fractal page: a square canvas of up to 600 px, controls as wide.
    As far above the footer as the last gallery card (its 1rem status margin and 1.5rem mb-4) */
 .fractal-simulator {
@@ -253,6 +270,7 @@ canvas.btn-pop {
 }
 /* Fingers need targets of 44 px */
 @media (pointer: coarse) {
+  .retry-btn,
   .fractal-simulator .simulator-toolbar .btn {
     min-width: 44px;
     min-height: 44px;

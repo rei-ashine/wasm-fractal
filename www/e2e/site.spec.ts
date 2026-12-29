@@ -1,13 +1,62 @@
-import { test, expect, waitForRenders, axeViolations } from './fixtures';
+import { test, expect, waitForLayout, waitForRenders, axeViolations, type Page } from './fixtures';
 import { FRACTALS } from '../src/config/fractalConfig';
+
+// A link of the menu; the gallery cards behind it have links of the same names
+const menuLink = (page: Page, name: string) =>
+  page.getByRole('navigation', { name: 'Fractals' }).getByRole('link', { name, exact: true });
 
 test('the gallery renders every fractal', async ({ page }) => {
   await page.goto('#/');
   await waitForRenders(page, FRACTALS.length);
-  // Each link is named after its fractal, not by the render time alone
+  // Each card shows the name of its fractal, which names its link
+  const main = page.getByRole('main');
   for (const f of FRACTALS) {
-    await expect(page.getByRole('link', { name: new RegExp(`^${f.title} Rendered in`) })).toBeVisible();
+    await expect(main.getByRole('link', { name: f.title, exact: true })).toBeVisible();
+    await expect(main.getByText(f.title, { exact: true })).toBeVisible();
   }
+});
+
+test('the gallery computes at most 2 pixels a CSS pixel', async ({ page }) => {
+  await page.goto('#/');
+  await waitForRenders(page, FRACTALS.length);
+  const [width, ratio] = await page.evaluate(() => [document.querySelector('canvas')!.width, window.devicePixelRatio]);
+  expect(width).toBe(300 * Math.min(ratio, 2));
+});
+
+test('an unknown address shows a page that leads back to the gallery', async ({ page }) => {
+  await page.goto('#/no-such-page');
+  await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
+  await expect(page).toHaveTitle('Page not found | Fractals');
+  await page.getByRole('main').getByRole('link', { name: 'Gallery' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Gallery' })).toBeVisible();
+});
+
+test('the definition reads with a space at its line breaks', async ({ page }) => {
+  await page.goto('#/mandelbrot');
+  // textContent has no line breaks, so a missing space joins two words
+  await expect(page.locator('main .lead').first()).toHaveText(/does not diverge where/);
+});
+
+test('the site name closes the open menu', async ({ page }) => {
+  await page.goto('#/');
+  const button = page.getByRole('button', { name: 'Menu' });
+  await button.click();
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  await page.getByRole('link', { name: 'Fractals', exact: true }).click();
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+});
+
+// Without the Wasm file every render fails, as when the connection drops
+test('a gallery image that fails says so and can be retried', async ({ page }) => {
+  await page.route(/\.wasm$/, (route) => route.abort());
+  await page.goto('#/');
+  const retry = page.getByRole('button', { name: /^Retry/ });
+  await expect(retry).toHaveCount(FRACTALS.length);
+  await expect(page.getByText(/^Rendered in/)).toHaveCount(0);
+  await page.unroute(/\.wasm$/);
+  await page.getByRole('button', { name: 'Retry Mandelbrot Set' }).click();
+  await waitForRenders(page, 1);
+  await expect(retry).toHaveCount(FRACTALS.length - 1);
 });
 
 test('every page has its own title', async ({ page }) => {
@@ -47,11 +96,11 @@ test('the menu opens over the page when it is scrolled down', async ({ page }) =
   await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
   await page.getByRole('button', { name: 'Menu' }).click();
   const menu = page.getByRole('navigation', { name: 'Fractals' });
-  await expect(page.getByRole('link', { name: 'Celtic Mandelbrot', exact: true })).toBeInViewport();
+  await expect(menuLink(page, 'Celtic Mandelbrot')).toBeInViewport();
   const box = await menu.boundingBox();
   expect(box?.y).toBe(0);
   // A menu link opens its page at the top and closes the menu
-  await page.getByRole('link', { name: 'Burning Ship', exact: true }).click();
+  await menuLink(page, 'Burning Ship').click();
   await expect(page).toHaveURL(/#\/burning-ship$/);
   await expect(page.getByRole('button', { name: 'Menu' })).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByRole('heading', { level: 1, name: 'Burning Ship' })).toBeVisible();
@@ -60,7 +109,8 @@ test('the menu opens over the page when it is scrolled down', async ({ page }) =
 
 test('the menu slides in whole and, tapped or clicked, rings none of its links', async ({ page }) => {
   await page.goto('#/');
-  const link = page.getByRole('link', { name: 'Mandelbrot Set', exact: true });
+  await waitForLayout(page);
+  const link = menuLink(page, 'Mandelbrot Set');
   await page.getByRole('button', { name: 'Menu' }).click();
   // While it slides, the link has the size, and so the lines, it ends with (to the pixel: the
   // slide leaves fractions)
@@ -74,7 +124,7 @@ test('the menu slides in whole and, tapped or clicked, rings none of its links',
   expect(await size()).toEqual(sliding);
   // The menu itself has the focus, so Tab goes on to its links
   await expect(menu).toBeFocused();
-  await expect(page.getByRole('link', { name: 'Gallery', exact: true })).not.toBeFocused();
+  await expect(menuLink(page, 'Gallery')).not.toBeFocused();
 });
 
 test.describe('keyboard', () => {
@@ -91,14 +141,32 @@ test.describe('keyboard', () => {
     for (const key of ['Enter', 'Space']) {
       await page.keyboard.press(key);
       await expect(button).toHaveAttribute('aria-expanded', 'true');
-      await expect(page.getByRole('link', { name: 'Gallery', exact: true })).toBeFocused();
+      await expect(menuLink(page, 'Gallery')).toBeFocused();
       await page.keyboard.press('Tab');
-      await expect(page.getByRole('link', { name: 'Julia Set', exact: true })).toBeFocused();
+      await expect(menuLink(page, 'Julia Set')).toBeFocused();
       await page.keyboard.press('Escape');
       await expect(button).toHaveAttribute('aria-expanded', 'false');
       await expect(button).toBeFocused();
       await expect(page.getByRole('navigation', { name: 'Fractals' })).toBeHidden();
     }
+  });
+
+  test('the open menu keeps the focus off the page behind it', async ({ page }) => {
+    await page.goto('#/');
+    await waitForRenders(page, FRACTALS.length);
+    const button = page.getByRole('button', { name: 'Menu' });
+    await button.press('Enter');
+    await expect(menuLink(page, 'Gallery')).toBeFocused();
+    // Through the menu's links, the site name and the menu button, which stay in view above it
+    for (let i = 0; i < FRACTALS.length + 6; i++) {
+      await page.keyboard.press('Tab');
+      expect(await page.evaluate(() => !!document.activeElement?.closest('main, footer'))).toBe(false);
+    }
+    await page.keyboard.press('Escape');
+    await expect(button).toBeFocused();
+    // Closed, the page takes the focus again
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => !!document.activeElement?.closest('main'))).toBe(true);
   });
 
   test('no accessibility violations', async ({ page }) => {

@@ -7,6 +7,7 @@ import Home from './pages/Home';
 import FractalPage from './pages/FractalPage';
 import Terms from './pages/Terms';
 import Privacy from './pages/Privacy';
+import NotFound from './pages/NotFound';
 import { FRACTALS } from './config/fractalConfig';
 
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
@@ -23,6 +24,7 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
           ))}
           <Route path="terms" element={<Terms />} />
           <Route path="privacy" element={<Privacy />} />
+          <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
     </HashRouter>

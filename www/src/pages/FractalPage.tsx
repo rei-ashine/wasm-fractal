@@ -28,7 +28,7 @@ const FractalPage: React.FC<{ fractal: FractalDefinition }> = ({ fractal }) => {
       <div ref={mathRef} className="lead mt-3">
         {`A complex number \\( ${fractal.variable} \\) `}<br className="d-md-none" />
         {`is in ${fractal.setName} if,`}<br />
-        {'as \\( n \\) → \\( \\infty \\), \\( z_n \\) does not'}<br className="d-md-none" />
+        {'as \\( n \\) → \\( \\infty \\), \\( z_n \\) does not '}<br className="d-md-none" />
         diverge where :
       </div>
 

@@ -43,7 +43,7 @@ const Layout: React.FC = () => {
       </header>
 
       <nav className="navbar navbar-dark bg-dark fixed-top">
-        <Link className="navbar-brand p-3" to="/" style={{ fontSize: '25px' }}>Fractals</Link>
+        <Link className="navbar-brand p-3" to="/" style={{ fontSize: '25px' }} onClick={() => setMenuOpen(false)}>Fractals</Link>
         <div className="hamburger-menu">
           <button
             ref={menuButtonRef}
@@ -62,11 +62,12 @@ const Layout: React.FC = () => {
         </div>
       </nav>
 
-      <main role="main" className="container inner m-auto" style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+      {/* Behind the open menu the page is inert: Tab stays on the menu and the bar above it */}
+      <main role="main" inert={menuOpen} className="container inner m-auto" style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
         <Outlet />
       </main>
 
-      <footer className="mastfoot m-auto mt-auto">
+      <footer inert={menuOpen} className="mastfoot m-auto mt-auto">
         {!hideGithubIcon && (
           <p>
             <a href="https://github.com/rei-ashine" target="_blank" rel="noopener noreferrer">

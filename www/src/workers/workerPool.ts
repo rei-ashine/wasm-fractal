@@ -10,9 +10,9 @@ interface Job {
   cancelled: boolean;
 }
 
-// Stop respawning after this many worker errors in a row with no successful job in between,
+// Stop respawning after this many failures in a row with no successful job in between,
 // so a worker script that can never load (e.g. a stale chunk returning 404) does not
-// respawn forever.
+// respawn forever. A new render starts the count again (see revive).
 const MAX_CONSECUTIVE_FAILURES = 3;
 
 export class WorkerPool {
@@ -22,10 +22,14 @@ export class WorkerPool {
   private running = new Map<Worker, Job>();
   private consecutiveFailures = 0;
 
-  constructor(size: number) {
-    for (let i = 0; i < size; i++) {
-      this.idleWorkers.push(this.spawnWorker());
-    }
+  constructor(private readonly size: number) {
+    this.revive();
+  }
+
+  // Brings the pool back to its full size after failures, so a new render tries again
+  public revive() {
+    this.consecutiveFailures = 0;
+    while (this.workerCount < this.size) this.idleWorkers.push(this.spawnWorker());
   }
 
   private get workerCount() {
@@ -40,6 +44,13 @@ export class WorkerPool {
       // (e.g. it arrives after the job was already failed), so it is never applied
       // to another job and the worker is not pushed to idleWorkers twice.
       if (this.running.get(worker)?.req.id !== e.data.id) return;
+
+      // A worker whose Wasm failed keeps failing: a failed import is remembered, and a panic
+      // leaves the instance in an unknown state. A new worker starts over.
+      if (e.data.error) {
+        this.replaceWorker(worker, e.data);
+        return;
+      }
 
       this.consecutiveFailures = 0;
       this.completeJob(worker, e.data);
@@ -59,19 +70,24 @@ export class WorkerPool {
     // so replace it, whether it was running a job or idle, to keep the pool at full size.
     worker.addEventListener('error', (e: ErrorEvent) => {
       e.preventDefault();
-      worker.terminate();
-      this.idleWorkers = this.idleWorkers.filter((w) => w !== worker);
-      this.completeJob(worker, { id: -1, error: e.message || 'Worker error' });
-
-      this.consecutiveFailures++;
-      if (this.consecutiveFailures <= MAX_CONSECUTIVE_FAILURES) {
-        this.idleWorkers.push(this.spawnWorker());
-      }
-
-      this.processQueue();
+      this.replaceWorker(worker, { id: -1, error: e.message || 'Worker error' });
     });
 
     return worker;
+  }
+
+  // Ends a failed worker and its job, and spawns another in its place unless too many have failed
+  private replaceWorker(worker: Worker, res: WorkerResponse) {
+    worker.terminate();
+    this.idleWorkers = this.idleWorkers.filter((w) => w !== worker);
+    this.completeJob(worker, res);
+
+    this.consecutiveFailures++;
+    if (this.consecutiveFailures <= MAX_CONSECUTIVE_FAILURES) {
+      this.idleWorkers.push(this.spawnWorker());
+    }
+
+    this.processQueue();
   }
 
   // Settle the job running on a worker (if any) and mark the worker as no longer running.
