@@ -8,9 +8,13 @@ import {
   Range, autoMaxIter, clampManualMaxIter, clampRange, formatCenter, formatZoom, isAtMaxZoom, limitsFor, rangeCenter,
   panBy, rangeFromCenter, rangeWidth, rangesEqual, zoomAt, zoomOf,
 } from '../utils/viewMath';
+import { saveImage } from '../utils/saveImage';
+import { ViewState, initialRange as initialRangeOf, replaceViewInAddress, viewSearch } from '../utils/viewUrl';
 
 interface FractalSimulatorProps {
   fractal: FractalDefinition;
+  // The view the page opens at; Reset goes to the fractal's own
+  initialView: ViewState;
   // The Julia set's c; the other fractals ignore it
   c: Complex;
   onCChange: (c: Complex) => void;
@@ -18,6 +22,8 @@ interface FractalSimulatorProps {
 
 // How long the hint stays after one finger starts to scroll the page over the canvas
 const HINT_MS = 800;
+// How long the view stays still before the address follows it (Safari allows 100 changes in 10 s)
+const ADDRESS_MS = 300;
 
 function statusText(status: RenderStatus): string {
   if (status.kind === 'rendering') return 'Rendering...';
@@ -37,25 +43,26 @@ function sameScene(a: Scene, b: Scene): boolean {
 
 // The zoomable canvas of a fractal page. It owns the view: a new view is shown at once by
 // moving the last image (preview), then commit renders it.
-const FractalSimulator: React.FC<FractalSimulatorProps> = ({ fractal, c, onCChange }) => {
+const FractalSimulator: React.FC<FractalSimulatorProps> = ({ fractal, initialView, c, onCChange }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { preview, render, status } = useSimulatorCanvas(fractal.type, canvasRef);
 
-  // The view's own four values, so the initial range is bit-identical to the config
-  const { x_min, x_max, y_min, y_max, max_iter } = fractal.view;
-  const initialRange: Range = { x_min, x_max, y_min, y_max };
+  const { max_iter } = fractal.view;
+  const initialRange = initialRangeOf(fractal);
   // The initial width is zoom 1
-  const w0 = x_max - x_min;
+  const w0 = rangeWidth(initialRange);
 
   // rangeRef is the view the handlers work on, range its copy for display
-  const rangeRef = useRef<Range>(initialRange);
-  const [range, setRange] = useState<Range>(initialRange);
+  const rangeRef = useRef<Range>(initialView.range);
+  const [range, setRange] = useState<Range>(initialView.range);
   // The animation frame that will copy rangeRef to range, while a gesture moves the view
   const rangeFrameRef = useRef<number | null>(null);
   // The scene last passed to render, or null once a preview has replaced its image
   const lastSceneRef = useRef<Scene | null>(null);
   // iterRef is the setting the handlers work on, iter its copy for display
-  const iterRef = useRef<MaxIterSetting>({ auto: true, manualMaxIter: max_iter });
+  const iterRef = useRef<MaxIterSetting>({
+    auto: initialView.maxIter === null, manualMaxIter: initialView.maxIter ?? max_iter,
+  });
   const [iter, setIterState] = useState<MaxIterSetting>(iterRef.current);
   const setIter = (next: MaxIterSetting) => {
     iterRef.current = next;
@@ -179,6 +186,10 @@ const FractalSimulator: React.FC<FractalSimulatorProps> = ({ fractal, c, onCChan
     commit(rangeRef.current, c);
   };
 
+  const save = () => {
+    if (canvasRef.current) void saveImage(canvasRef.current, `${fractal.path}.png`);
+  };
+
   // Enter or Go in the inputs. Everything typed is applied by one commit; as with Reset,
   // the c prop that follows finds that scene already rendered. A new c alone keeps the
   // image on the canvas until the passes draw over it, since it changes the shape itself.
@@ -216,10 +227,21 @@ const FractalSimulator: React.FC<FractalSimulatorProps> = ({ fractal, c, onCChan
     if (hintTimerRef.current !== null) clearTimeout(hintTimerRef.current);
   }, []);
 
-  // The first render when the page opens, and a new one when c changes
+  // The first render when the page opens, and a new one when c changes. A view from the address
+  // can be deeper than this canvas allows: it is brought within the limits first.
   useEffect(() => {
-    commit(rangeRef.current, c);
+    const view = clampRange(rangeRef.current, limits());
+    if (rangesEqual(view, rangeRef.current)) commit(view, c);
+    else moveTo(view, c);
   }, [c]);
+
+  // Once the view has stayed still for a moment, the address has it
+  useEffect(() => {
+    if (pixels === 0) return;
+    const search = viewSearch(fractal, { range, maxIter: iter.auto ? null : iter.manualMaxIter, c }, pixels);
+    const timer = setTimeout(() => replaceViewInAddress(fractal.path, search), ADDRESS_MS);
+    return () => clearTimeout(timer);
+  }, [fractal, range, iter, c, pixels]);
 
   // More pixels make the narrowest width wider (rotating a phone, widening the window), so a
   // view zoomed in to the limit zooms out to the new one
@@ -255,6 +277,7 @@ const FractalSimulator: React.FC<FractalSimulatorProps> = ({ fractal, c, onCChan
         zoomLabel={zoomLabel}
         status={statusText(status)}
         onRetry={status.kind === 'failed' ? retry : undefined}
+        onSave={status.kind === 'done' ? save : undefined}
         showC={showC}
         onZoomIn={() => zoomBy(2)}
         onZoomOut={() => zoomBy(0.5)}
