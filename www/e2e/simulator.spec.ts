@@ -167,10 +167,13 @@ test('Save image saves what the canvas shows', async ({ page, isMobile }) => {
     expect(file.suggestedFilename()).toBe('julia.png');
   };
   if (isMobile) {
-    await save.click();
-    await expect.poll(() => page.evaluate(async () => {
+    // The sheet opens within the click: a browser may refuse it some seconds later
+    expect(await save.evaluate((button: HTMLElement) => {
+      button.click();
+      return (window as unknown as { shared: File[] }).shared.length;
+    })).toBe(1);
+    expect(await page.evaluate(async () => {
       const [file] = (window as unknown as { shared: File[] }).shared;
-      if (!file) return null;
       const image = await createImageBitmap(file);
       const canvas = document.querySelector('canvas')!;
       return [file.name, file.type, image.width === canvas.width && image.height === canvas.height];

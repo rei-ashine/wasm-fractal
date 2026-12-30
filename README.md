@@ -136,7 +136,7 @@ The browser tests need Playwright's Chromium once (`npx playwright install chrom
  Markdown                  1          170            0          147           23
  TOML                      1           30           23            2            5
  TSX                      13          983          785           96          102
- TypeScript               21         2332         1839          285          208
+ TypeScript               21         2344         1846          289          209
 ─────────────────────────────────────────────────────────────────────────────────
  HTML                      1           47           35           12            0
  |- JavaScript             1            5            5            0            0
@@ -146,7 +146,7 @@ The browser tests need Playwright's Chromium once (`npx playwright install chrom
  |- Markdown               2           41            0           37            4
  (Total)                              962          663          161          138
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- Total                    49         7370         6140          740          490
+ Total                    49         7382         6147          744          491
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ```
 
