@@ -55,10 +55,11 @@ jobs:
 
       - name: Test Rust
         # test-fast: release optimizations without LTO (see Cargo.toml)
-        run: cargo test --profile test-fast
+        # --locked: with the versions in Cargo.lock, or fail if it does not match Cargo.toml
+        run: cargo test --locked --profile test-fast
 
       - name: Build Wasm
-        run: wasm-pack build --target bundler
+        run: wasm-pack build --target bundler -- --locked
 
       - name: Build Frontend (Vite)
         working-directory: ./www
@@ -67,6 +68,23 @@ jobs:
           node --test "src/**/*.test.ts"
           npx tsc --noEmit
           npm run build
+
+      - name: Browser tests
+        # The built site in Chromium, as in test.yml: a failure stops the deploy
+        working-directory: ./www
+        run: |
+          npx playwright install --with-deps chromium
+          npx playwright test
+
+      - name: Upload the browser test report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            www/playwright-report
+            www/test-results
+          retention-days: 7
 
       - name: Setup Pages
         uses: actions/configure-pages@v6

@@ -72,6 +72,21 @@ test('every page has its own title', async ({ page }) => {
   }
 });
 
+test('a shared link has a description and an image', async ({ page, request }) => {
+  await page.goto('#/');
+  const meta = (name: string) => page.locator(`meta[name="${name}"], meta[property="${name}"]`).getAttribute('content');
+  expect(await meta('og:description')).toBe(await meta('description'));
+  // The image is one of the site's own files, of the size the tags give
+  const site = (await meta('og:url'))!;
+  const image = (await meta('og:image'))!;
+  expect(image.startsWith(site)).toBe(true);
+  const response = await request.get(image.slice(site.length));
+  expect(response.headers()['content-type']).toBe('image/png');
+  const png = await response.body();
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)].map(String))
+    .toEqual([await meta('og:image:width'), await meta('og:image:height')]);
+});
+
 test('a link opens the next page at its top, and Back returns to the position', async ({ page }) => {
   await page.goto('#/terms');
   // With the web font in, as its swap reflows the text and moves the scroll position
